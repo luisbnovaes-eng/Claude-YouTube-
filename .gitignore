@@ -1,0 +1,9 @@
+# gerados a cada build (refazíveis)
+episodios/**/audio/takes/
+episodios/**/audio/falas/
+episodios/**/audio/mix.wav
+episodios/**/video_mudo.mp4
+__pycache__/
+node_modules/
+client_secret*.json
+.env

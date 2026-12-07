@@ -1,0 +1,14 @@
+{
+ "serie": "teste", "slug": "teste-ep00", "formato": "shorts", "fps": 24,
+ "vozes": {"narrador": "h96v1HCJtcisNNeagp0R"},
+ "tts": {"takes": 2},
+ "destaques": ["porta"],
+ "falas": [
+  {"id": "l01", "voz": "narrador", "texto": "[sussurrando] Ninguém abre aquela porta depois da meia-noite.", "pausa_depois": 0.5},
+  {"id": "l02", "voz": "narrador", "texto": "[assustado] Mas hoje... ela abriu sozinha."}
+ ],
+ "musica": {"arquivo": "drone.mp3", "vol": -6},
+ "sfx": [{"arquivo": "batida.mp3", "t": 3.0, "vol": -2}],
+ "youtube": {"titulo": "Teste do pipeline", "descricao": "teste", "tags": ["terror"],
+   "privacidade": "private", "feito_para_criancas": false, "conteudo_sintetico": true}
+}

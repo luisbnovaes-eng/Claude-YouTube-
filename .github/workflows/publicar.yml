@@ -1,0 +1,37 @@
+name: Publicar no YouTube
+
+on:
+  push:
+    branches: [main]
+    paths: ["fila/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Enviar vídeos da fila
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python pipeline/upload_youtube.py
+      - name: Registrar publicados
+        if: always()
+        run: |
+          git config user.name "publicador-youtube"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A fila publicados
+          git diff --cached --quiet || (git commit -m "Publicados no YouTube" && git push)
