@@ -1,0 +1,36 @@
+{
+ "serie": "fato-estranho", "slug": "fato-estranho-ep01-vombate", "formato": "shorts", "fps": 30,
+ "vozes": {"narrador": "dX7gRq1dIvLTgUaWpEFn"},
+ "tts": {"takes": 2},
+ "destaques": ["cubo", "vombate", "100", "elásticas", "rolando", "nobel"],
+ "falas": [
+  {"id": "l01", "voz": "narrador", "texto": "[animado] Existe um animal que faz cocô... em formato de cubo.", "pausa_depois": 0.45},
+  {"id": "l02", "voz": "narrador", "texto": "Ele se chama vombate, e vive na Austrália.", "pausa_depois": 0.3},
+  {"id": "l03", "voz": "narrador", "texto": "[surpreso] E num único dia, ele pode soltar até cem cubinhos!", "pausa_depois": 0.45},
+  {"id": "l04", "voz": "narrador", "texto": "[intrigado] Por muito tempo, ninguém sabia como isso era possível.", "pausa_depois": 0.3},
+  {"id": "l05", "voz": "narrador", "texto": "Até que cientistas estudaram o intestino de vombates que tinham sido atropelados.", "pausa_depois": 0.35},
+  {"id": "l06", "voz": "narrador", "texto": "O segredo está nas paredes: algumas partes são mais duras, e outras, mais elásticas.", "pausa_depois": 0.3},
+  {"id": "l07", "voz": "narrador", "texto": "E as quinas só aparecem no último meio metro de um intestino de seis metros.", "pausa_depois": 0.45},
+  {"id": "l08", "voz": "narrador", "texto": "Os vombates usam esses cubos pra marcar território, em cima de pedras e troncos.", "pausa_depois": 0.3},
+  {"id": "l09", "voz": "narrador", "texto": "[rindo] E os cientistas acham que o formato ajuda, porque cubo não sai rolando.", "pausa_depois": 0.45},
+  {"id": "l10", "voz": "narrador", "texto": "A descoberta ganhou até um prêmio: o Ig Nobel, das pesquisas que primeiro fazem rir... e depois fazem pensar.", "pausa_depois": 0.45},
+  {"id": "l11", "voz": "narrador", "texto": "[animado] Segue o Fato Estranho pra descobrir mais uma amanhã!"}
+ ],
+ "musica": {"arquivo": "musica.mp3", "vol": -20},
+ "fontes": [
+  "Yang et al., Soft Matter (2021) — 'Intestines of non-uniform stiffness mold the corners of wombat feces'",
+  "https://www.smithsonianmag.com/smart-news/scientists-have-solved-mystery-how-wombats-poop-cubes-180976898/",
+  "https://www.nationalgeographic.com/animals/article/wombat-poop-cube-why-is-it-square-shaped",
+  "https://www.sciencenews.org/article/how-wombats-poop-cubes",
+  "https://qbios.gatech.edu/node/312 (Ig Nobel de Física 2019)"
+ ],
+ "youtube": {
+  "titulo": "Esse animal faz cocô em formato de CUBO 🟫 #fatoestranho",
+  "descricao": "O vombate, da Austrália, solta até 100 cubinhos por dia — e a ciência descobriu como. A pesquisa ganhou o Ig Nobel de Física de 2019.\n\nFontes:\n• Yang et al., Soft Matter (2021)\n• Smithsonian Magazine: smithsonianmag.com/smart-news/scientists-have-solved-mystery-how-wombats-poop-cubes-180976898/\n• National Geographic: nationalgeographic.com/animals/article/wombat-poop-cube-why-is-it-square-shaped\n• Science News: sciencenews.org/article/how-wombats-poop-cubes\n\nVídeo narrado e animado com auxílio de IA.",
+  "tags": ["curiosidades", "vombate", "animais", "fato estranho", "você sabia", "ciência", "ig nobel"],
+  "categoria": "27",
+  "privacidade": "private",
+  "feito_para_criancas": false,
+  "conteudo_sintetico": true
+ }
+}

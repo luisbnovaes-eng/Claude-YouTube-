@@ -1,18 +1,23 @@
 # Canal automático — regras para o Claude
 
-Este repositório produz vídeos de terror/animação em português do Brasil e
-publica no YouTube sozinho. Toda sessão (inclusive as agendadas) segue isto.
+Este repositório produz os vídeos do canal **Fato Estranho** (curiosidades,
+YouTube Shorts, português do Brasil) e publica no YouTube sozinho. Toda
+sessão (inclusive as agendadas) segue isto. A série principal é
+`series/fato-estranho.md`; as outras bíblias em `series/` são de séries de
+terror antigas, use só se pedirem.
 
 ## Rotina de um episódio novo
 1. Leia `series/<serie>.md` (bíblia da série) e `publicados/` para saber o
    último episódio e não repetir história.
-2. Pesquise na web (tendências, lenda/tema) só o necessário para a ideia.
+2. Escolha a pauta e **cheque os fatos na web** (2 fontes confiáveis por
+   afirmação, anotadas em `fontes` no episodio.json). Sem fontes, sem vídeo.
 3. Escreva o roteiro em `episodios/<serie>/epNN/episodio.json` (formato em
    `episodios/teste/ep00/episodio.json`):
-   - **regra** apresentada cedo, **pista** no meio, **revelação** que paga a
-     regra. Nada aleatório: tudo tem motivo.
-   - falas com tags de emoção do eleven_v3: `[sussurrando]`, `[assustado]`,
-     `[gritando]`, `[chorando]`, `[rindo nervoso]`…
+   - siga a estrutura da bíblia da série (curiosidades: gancho → número →
+     mistério → explicação → virada → encerramento; terror: regra, pista e
+     revelação que paga a regra).
+   - falas com tags de emoção do eleven_v3: `[animado]`, `[intrigado]`,
+     `[surpreso]`, `[rindo]`, `[sussurrando]`…
    - Shorts: 45–75 s, gancho nos 2 primeiros segundos.
 4. Escreva `anim.html` (funções `cena(ctx,t,TL,W,H)` e `capa(ctx,W,H)`;
    contrato em `pipeline/render.js`). Sincronize sustos, bocas e cortes com

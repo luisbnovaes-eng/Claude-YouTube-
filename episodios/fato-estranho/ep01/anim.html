@@ -1,0 +1,208 @@
+<!DOCTYPE html><html><body><canvas id="c"></canvas>
+<script src="../../../canal/marca/marca.js"></script>
+<script>
+const M = window.MARCA;
+let L = {};
+function preparar(TL) { for (const f of TL.falas) L[f.id] = f; }
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
+const back = x => { x = cl(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+// em que cena estamos: cena i vai do início da fala ids[i] até o início da próxima
+const CENAS = ['l01', 'l02', 'l03', 'l04', 'l06', 'l08', 'l10', 'l11'];
+function cenaAtual(t) {
+  let i = 0;
+  for (let k = 0; k < CENAS.length; k++) if (t >= L[CENAS[k]].inicio - 0.25) i = k;
+  return [i, t - (L[CENAS[i]].inicio - 0.25)];
+}
+function palavraT(id, palavra) { // instante em que uma palavra é dita
+  const w = L[id].palavras.find(w => w.p.toLowerCase().includes(palavra));
+  return w ? w.i : L[id].inicio;
+}
+
+// ---------- personagens / objetos ----------
+function cubo(ctx, x, y, s, rot = 0, cara = true) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const d = s * 0.28;
+  ctx.fillStyle = '#5a3a22'; // topo
+  ctx.beginPath(); ctx.moveTo(-s / 2, -s / 2); ctx.lineTo(-s / 2 + d, -s / 2 - d); ctx.lineTo(s / 2 + d, -s / 2 - d); ctx.lineTo(s / 2, -s / 2); ctx.fill();
+  ctx.fillStyle = '#3b2414'; // lado
+  ctx.beginPath(); ctx.moveTo(s / 2, -s / 2); ctx.lineTo(s / 2 + d, -s / 2 - d); ctx.lineTo(s / 2 + d, s / 2 - d); ctx.lineTo(s / 2, s / 2); ctx.fill();
+  ctx.fillStyle = '#7a5032'; ctx.fillRect(-s / 2, -s / 2, s, s); // frente
+  if (cara) {
+    ctx.fillStyle = '#1a0f08';
+    ctx.beginPath(); ctx.arc(-s * .17, -s * .06, s * .06, 0, 7); ctx.arc(s * .17, -s * .06, s * .06, 0, 7); ctx.fill();
+    ctx.lineWidth = s * .04; ctx.strokeStyle = '#1a0f08'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, s * .08, s * .12, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,140,160,.5)';
+    ctx.beginPath(); ctx.arc(-s * .3, s * .08, s * .06, 0, 7); ctx.arc(s * .3, s * .08, s * .06, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+function vombate(ctx, x, y, s, t, andando = 0, piscar = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const p = Math.sin(t * 10) * andando;
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 112, 190, 22, 0, 0, 7); ctx.fill();
+  // patas
+  ctx.fillStyle = '#5e4a3c';
+  [[-110, p], [-50, -p], [55, p], [115, -p]].forEach(([px, o]) => { ctx.beginPath(); ctx.ellipse(px + o * 12, 95, 26, 22, 0, 0, 7); ctx.fill(); });
+  // corpo
+  ctx.fillStyle = '#8a7160'; ctx.beginPath(); ctx.ellipse(0, 30 + p * 3, 175, 95, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#9c8372'; ctx.beginPath(); ctx.ellipse(-10, 5 + p * 3, 140, 55, 0, 0, 7); ctx.fill();
+  // cabeça
+  ctx.save(); ctx.translate(150, -20 + p * 4);
+  ctx.fillStyle = '#8a7160'; ctx.beginPath(); ctx.ellipse(0, 0, 95, 80, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#6e5848'; // orelhas
+  ctx.beginPath(); ctx.ellipse(-50, -70, 20, 28, -0.4, 0, 7); ctx.ellipse(30, -75, 20, 28, 0.3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2a1e18'; ctx.beginPath(); ctx.ellipse(70, 12, 30, 24, 0, 0, 7); ctx.fill(); // nariz
+  ctx.fillStyle = '#1a1210';
+  if (piscar) { ctx.fillRect(10, -18, 22, 5); ctx.fillRect(-35, -18, 22, 5); }
+  else { ctx.beginPath(); ctx.arc(20, -16, 10, 0, 7); ctx.arc(-24, -16, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(23, -19, 3.5, 0, 7); ctx.arc(-21, -19, 3.5, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,140,160,.45)'; ctx.beginPath(); ctx.arc(-30, 22, 14, 0, 7); ctx.fill();
+  ctx.restore(); ctx.restore();
+}
+function pilula(ctx, W, texto) {
+  ctx.save(); ctx.font = '700 46px Oswald';
+  const w = ctx.measureText(texto).width + 70;
+  ctx.fillStyle = M.lima; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, 150, w, 78, 39); ctx.fill();
+  ctx.fillStyle = M.roxo; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, W / 2, 191);
+  ctx.restore();
+}
+function rotulo(ctx, x, y, texto, tam, cor = '#fff', a = 1) {
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${tam}px Oswald`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = tam * .14; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(texto, x, y);
+  ctx.fillStyle = cor; ctx.fillText(texto, x, y); ctx.restore();
+}
+
+// ---------- cenas ----------
+function cena(ctx, t, TL, W, H) {
+  M.fundo(ctx, W, H, t);
+  const [i, u] = cenaAtual(t);
+  const cx = W / 2, cy = H * 0.4;
+  if (i === 0) { // gancho: olho, depois cubo cai e quica sem rolar
+    const tCubo = palavraT('l01', 'cubo') - L.l01.inicio + 0.25;
+    if (u < tCubo - 0.2) M.olho(ctx, cx, cy, 260 * back(u * 2.5), cl(Math.sin(u * 3) > .97 ? 1 : 0), Math.sin(u * 2));
+    else {
+      const v = u - (tCubo - 0.2);
+      const y = v < 0.45 ? -200 + (cy + 140 + 200) * (v / 0.45) ** 2 : cy + 140 - Math.abs(Math.sin((v - .45) * 9)) * 90 * Math.exp(-(v - .45) * 4);
+      cubo(ctx, cx, y, 330);
+      rotulo(ctx, cx, cy - 210, '?!', 150, M.lima, cl(v * 3));
+    }
+  }
+  if (i === 1) { // vombate entra andando + tag Austrália
+    const x = -300 + (cx - 60 + 300) * ease(u / 1.4);
+    vombate(ctx, x, cy + 60, 1.35, t, u < 1.4 ? 1 : 0, Math.sin(t * 2.3) > .985);
+    const ta = palavraT('l02', 'austr') - L.l02.inicio + 0.25;
+    if (u > ta) { ctx.save(); ctx.translate(cx, cy - 300); ctx.scale(back((u - ta) * 3), back((u - ta) * 3));
+      ctx.fillStyle = M.rosa; ctx.beginPath(); ctx.roundRect(-230, -55, 460, 110, 24); ctx.fill();
+      rotulo(ctx, 0, 0, 'AUSTRÁLIA', 66); ctx.restore(); }
+  }
+  if (i === 2) { // contador até 100 + pilha de cubos
+    const dur = L.l03.fim - L.l03.inicio;
+    const n = Math.round(100 * ease(u / (dur * 0.85)));
+    const q = Math.min(15, Math.ceil(n / 6.67));
+    let k = 0;
+    for (let row = 0; row < 5 && k < q; row++) for (let c = 0; c < 5 - row && k < q; c++, k++) {
+      const s = 120; cubo(ctx, cx + (c - (4 - row) / 2) * (s + 14) - 20, cy + 390 - row * (s + 6), s, 0, row === 4);
+    }
+    rotulo(ctx, cx, cy - 375, n + '', 230, M.lima);
+    rotulo(ctx, cx, cy - 245, 'CUBINHOS POR DIA', 64);
+  }
+  if (i === 3) { // mistério -> cientistas
+    const t5 = L.l05.inicio - L.l04.inicio;
+    if (u < t5) {
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28 + u * .6, r = 250 + Math.sin(u * 2 + k) * 30;
+        rotulo(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r * .8, '?', 110 + (k % 3) * 30, k % 2 ? M.lima : '#fff', cl(u * 2 - k * .15)); }
+      cubo(ctx, cx, cy, 200, Math.sin(u * 2) * .1);
+    } else {
+      const v = u - t5;
+      // lupa sobre um "intestino" estilizado
+      ctx.save(); ctx.strokeStyle = '#e88a8a'; ctx.lineWidth = 60; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 380, cy + 150);
+      for (let x = -380; x <= 380; x += 20) ctx.lineTo(cx + x, cy + 150 + Math.sin(x / 70) * 90);
+      ctx.stroke(); ctx.restore();
+      const lx = cx - 250 + 500 * ease(v / 3), ly = cy + 80;
+      ctx.save(); ctx.lineWidth = 26; ctx.strokeStyle = '#ddd'; ctx.beginPath(); ctx.arc(lx, ly, 120, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(212,255,58,.15)'; ctx.fill();
+      ctx.strokeStyle = '#7a5032'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(lx + 85, ly + 85); ctx.lineTo(lx + 200, ly + 200); ctx.stroke(); ctx.restore();
+      rotulo(ctx, cx, cy - 250, 'CIENTISTAS', 110, M.lima, cl(v * 3));
+      rotulo(ctx, cx, cy - 145, 'GEORGIA TECH · EUA', 54, '#fff', cl(v * 3 - .5));
+    }
+  }
+  if (i === 4) { // intestino: faixas duras/elásticas e o cubo se formando
+    const y = cy - 40, x0 = 60, x1 = W - 60;
+    const tq = L.l07.inicio - L.l06.inicio;
+    for (let k = 0; k < 12; k++) {
+      const xa = x0 + (x1 - x0) * k / 12, w = (x1 - x0) / 12;
+      ctx.fillStyle = k % 2 ? '#f2a7a7' : '#b44f62'; ctx.fillRect(xa, y - 130, w + 1, 260);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x0, y - 70, x1 - x0, 140);
+    const dura = palavraT('l06', 'duras') - L.l06.inicio + .25, elas = palavraT('l06', 'elást') - L.l06.inicio + .25;
+    rotulo(ctx, W * .3, y - 215, 'DURA', 70, '#ff8fa0', cl((u - dura) * 3));
+    rotulo(ctx, W * .7, y - 215, 'ELÁSTICA', 70, '#ffd0d0', cl((u - elas) * 3));
+    // bolinha atravessa; no fim (último trecho) vira cubo
+    const pr = cl((u - .3) / Math.max(1, tq + 2));
+    const bx = x0 + 80 + (x1 - x0 - 160) * pr;
+    const quina = cl((pr - .82) / .15);
+    ctx.save(); ctx.fillStyle = '#7a5032'; ctx.beginPath(); ctx.roundRect(bx - 55, y - 55, 110, 110, 55 * (1 - quina)); ctx.fill(); ctx.restore();
+    if (u > tq) {
+      ctx.save(); ctx.strokeStyle = M.lima; ctx.lineWidth = 10; ctx.setLineDash([24, 16]);
+      ctx.strokeRect(x0 + (x1 - x0) * .92, y - 150, (x1 - x0) * .08, 300); ctx.restore();
+      rotulo(ctx, cx, y + 260, 'SÓ NO ÚLTIMO MEIO METRO', 62, M.lima, cl((u - tq) * 2));
+      rotulo(ctx, cx, y + 340, '(DE 6 METROS!)', 50, '#fff', cl((u - tq) * 2 - .5));
+    }
+  }
+  if (i === 5) { // pedra + cubo em cima; bolinha rola, cubo fica
+    const t9 = L.l09.inicio - L.l08.inicio;
+    ctx.fillStyle = '#6f6a7e'; ctx.beginPath(); ctx.ellipse(cx, cy + 230, 330, 150, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#857f95'; ctx.beginPath(); ctx.ellipse(cx - 40, cy + 170, 220, 70, 0, Math.PI, 0); ctx.fill();
+    vombate(ctx, cx - 330, cy + 330, .8, t, 0, Math.sin(t * 2.1) > .98);
+    if (u < t9) { cubo(ctx, cx + 60, cy + 25 - 300 * (1 - ease(u * 1.5)), 150); rotulo(ctx, cx, cy - 320, 'MARCANDO TERRITÓRIO', 72, M.lima, cl(u * 2)); }
+    else {
+      const v = u - t9;
+      cubo(ctx, cx - 80, cy + 25, 150);
+      const bx = cx + 150 + v * 260, by = cy + 30 + Math.max(0, bx - cx - 200) ** 1.6 * 0.08;
+      ctx.save(); ctx.fillStyle = '#7a5032'; ctx.translate(bx, Math.min(by, H)); ctx.rotate(v * 6); ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill();
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(-10, -70, 20, 40); ctx.restore();
+      rotulo(ctx, cx - 80, cy - 150, '✓', 160, M.lima, cl(v * 2));
+      rotulo(ctx, cx + 300, cy - 150, '✗', 160, M.rosa, cl(v * 2 - .6));
+    }
+  }
+  if (i === 6) { // troféu Ig Nobel
+    const s = back(u * 1.5);
+    ctx.save(); ctx.translate(cx, cy + 40); ctx.scale(s, s);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28 + u * .3; ctx.fillStyle = 'rgba(212,255,58,.12)';
+      ctx.beginPath(); ctx.moveTo(0, -60); ctx.arc(0, -60, 520, a, a + .18); ctx.fill(); }
+    ctx.fillStyle = '#ffcf3a';
+    ctx.beginPath(); ctx.moveTo(-170, -260); ctx.lineTo(170, -260); ctx.quadraticCurveTo(160, 20, 0, 60); ctx.quadraticCurveTo(-160, 20, -170, -260); ctx.fill();
+    ctx.lineWidth = 34; ctx.strokeStyle = '#ffcf3a';
+    ctx.beginPath(); ctx.arc(-170, -170, 70, Math.PI * .5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(170, -170, 70, -Math.PI * .5, Math.PI * .5); ctx.stroke();
+    ctx.fillStyle = '#e0a91e'; ctx.fillRect(-30, 50, 60, 110); ctx.fillRect(-140, 160, 280, 60);
+    cubo(ctx, 0, -150, 130);
+    ctx.restore();
+    rotulo(ctx, cx, cy - 400, 'IG NOBEL DE FÍSICA', 92, M.lima, cl(u * 2));
+    rotulo(ctx, cx, cy - 300, '2019', 80, '#fff', cl(u * 2 - .3));
+  }
+  if (i === 7) { // encerramento com a marca
+    M.olho(ctx, cx, cy - 160, 230 * back(u * 2), Math.sin(u * 4) > .96 ? 1 : 0, Math.sin(u * 1.5) * .6);
+    ctx.save(); ctx.globalAlpha = cl(u * 2 - .4); M.nome(ctx, cx, cy + 180, 150); ctx.restore();
+    const pul = 1 + Math.sin(u * 7) * .04;
+    ctx.save(); ctx.translate(cx, cy + 470); ctx.scale(pul, pul); ctx.globalAlpha = cl(u * 2 - 1);
+    ctx.fillStyle = M.rosa; ctx.beginPath(); ctx.roundRect(-210, -60, 420, 120, 60); ctx.fill();
+    rotulo(ctx, 0, 0, 'SEGUE AÍ', 70); ctx.restore();
+  }
+  pilula(ctx, W, 'FATO #1');
+}
+window.OPCOES_LEGENDA = { y: 1920 * 0.76, corDestaque: '#d4ff3a' };
+
+function capa(ctx, W, H) {
+  M.fundo(ctx, W, H, 0);
+  vombate(ctx, W * .36, H * .52, 1.05, 0);
+  cubo(ctx, W * .76, H * .56, 210);
+  ctx.save(); ctx.translate(W / 2, H * .2); ctx.rotate(-.03);
+  rotulo(ctx, 0, 0, 'COCÔ EM', 150, '#fff'); rotulo(ctx, 0, 160, 'CUBO?!', 200, M.lima); ctx.restore();
+  M.olho(ctx, W * .5, H * .78, 110);
+  pilula(ctx, W, 'FATO #1');
+}
+</script></body></html>

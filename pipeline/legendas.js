@@ -28,7 +28,7 @@ window.Legendas = {
       ctx.font = `700 ${Math.round(tam * s)}px Oswald, Impact, sans-serif`;
       const txt = w.p.toUpperCase();
       return { txt, s, larg: ctx.measureText(txt).width, ativo,
-               cor: dest.includes(w.p.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')) ? '#ff2a2a' : '#ffffff',
+               cor: dest.includes(w.p.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')) ? (opc.corDestaque || '#ff2a2a') : '#ffffff',
                visivel: t >= w.i - 0.02 };
     });
     const esp = tam * 0.28;
