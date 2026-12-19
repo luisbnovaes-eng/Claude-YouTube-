@@ -1,0 +1,177 @@
+{
+ "serie": "turno-da-madrugada",
+ "slug": "turno-da-madrugada-a-sirene-ep01",
+ "formato": "shorts",
+ "fps": 30,
+ "vozes": {
+  "narrador": "h96v1HCJtcisNNeagp0R",
+  "lucas": "",
+  "marta": "tafm7ExcoJRarAhYvRDv",
+  "coisa": "tafm7ExcoJRarAhYvRDv"
+ },
+ "tts": {
+  "takes": 2,
+  "offline": true,
+  "vozes_offline": {
+   "narrador": {
+    "voz": "pm_santa",
+    "veloc": 0.98
+   },
+   "lucas": {
+    "voz": "pm_alex",
+    "veloc": 1.02
+   },
+   "marta": {
+    "voz": "pf_dora",
+    "veloc": 1.0,
+    "filtro_extra": "highpass=f=320,lowpass=f=3300,acrusher=bits=10:mix=0.25"
+   },
+   "coisa": {
+    "voz": "pf_dora",
+    "veloc": 0.9,
+    "filtro_extra": "asetrate=19200,aresample=24000,highpass=f=200,lowpass=f=3000,aecho=0.8:0.7:60|120:0.35|0.2"
+   }
+  }
+ },
+ "destaques": [
+  "três",
+  "apaga",
+  "nada",
+  "acender",
+  "nunca",
+  "tocando",
+  "desligado",
+  "bateria"
+ ],
+ "falas": [
+  {
+   "id": "l01",
+   "voz": "narrador",
+   "texto": "Nessa cidade, toda noite, às três da manhã, a sirene da fábrica velha toca.",
+   "pausa_depois": 0.35
+  },
+  {
+   "id": "l02",
+   "voz": "narrador",
+   "texto": "E todo mundo apaga as luzes.",
+   "pausa_depois": 0.5
+  },
+  {
+   "id": "l03",
+   "voz": "narrador",
+   "texto": "O Lucas começou hoje como vigia da fábrica, fechada há quarenta anos.",
+   "pausa_depois": 0.35
+  },
+  {
+   "id": "l04",
+   "voz": "marta",
+   "texto": "Regra número um, Lucas. Quando a sirene tocar, apaga tudo. E não acende nada, até ela parar.",
+   "pausa_depois": 0.3
+  },
+  {
+   "id": "l05",
+   "voz": "marta",
+   "texto": "Nem se alguém pedir. Nem se for eu. Eu nunca chamo depois das três.",
+   "pausa_depois": 0.35
+  },
+  {
+   "id": "l06",
+   "voz": "lucas",
+   "texto": "Tá bom, Dona Marta. Mas quem toca a sirene, se a fábrica está fechada?",
+   "pausa_depois": 0.45
+  },
+  {
+   "id": "l07",
+   "voz": "narrador",
+   "texto": "Ela não respondeu. Na guarita, ele achou o caderno do vigia antigo. A última linha:",
+   "pausa_depois": 0.35
+  },
+  {
+   "id": "l08",
+   "voz": "lucas",
+   "texto": "Três e dez. A Marta mandou acender.",
+   "veloc": 0.9,
+   "pausa_depois": 0.45
+  },
+  {
+   "id": "l09",
+   "voz": "narrador",
+   "texto": "Às três em ponto, a sirene tocou. O Lucas apagou tudo.",
+   "pausa_depois": 0.45
+  },
+  {
+   "id": "l10",
+   "voz": "marta",
+   "texto": "Lucas? Já passou. Pode acender a luz.",
+   "pausa_depois": 0.4
+  },
+  {
+   "id": "l11",
+   "voz": "narrador",
+   "texto": "Mas a sirene ainda estava tocando.",
+   "pausa_depois": 0.4
+  },
+  {
+   "id": "l12",
+   "voz": "lucas",
+   "texto": "Dona Marta, a senhora disse que nunca chama depois das três.",
+   "veloc": 0.92,
+   "pausa_depois": 0.5
+  },
+  {
+   "id": "l13",
+   "voz": "coisa",
+   "texto": "Acende, Lucas.",
+   "pausa_depois": 0.5
+  },
+  {
+   "id": "l14",
+   "voz": "narrador",
+   "texto": "Foi aí que ele viu. O rádio estava desligado. Sem bateria.",
+   "pausa_depois": 0.5
+  },
+  {
+   "id": "l15",
+   "voz": "narrador",
+   "texto": "E agora? A, ele responde pelo rádio. B, fica calado no escuro. Comenta A ou B."
+  }
+ ],
+ "musica": {
+  "arquivo": "musica.wav",
+  "vol": -16
+ },
+ "sfx": [
+  {
+   "arquivo": "sirene.wav",
+   "t": 44.4,
+   "vol": -20
+  },
+  {
+   "arquivo": "click.wav",
+   "t": 46.35,
+   "vol": -8
+  }
+ ],
+ "fontes": [
+  "Ficção original (série Turno da Madrugada): personagens, cidade e fábrica inventados."
+ ],
+ "youtube": {
+  "titulo": "Nessa cidade, ninguém acende a luz quando a sirene toca 🚨 #terror",
+  "descricao": "A ou B? Comenta aí 👇 O próximo episódio segue a opção mais votada.\n\nLucas é o novo vigia de uma fábrica fechada há 40 anos. A regra é simples: quando a sirene tocar às 3 da manhã, apague tudo e não acenda nada, nem se alguém pedir.\n\nTurno da Madrugada · A Sirene, EP1. História de ficção, personagens e lugares inventados.\nVídeo narrado e animado com auxílio de IA.\n#terror #historiadeterror #shorts",
+  "tags": [
+   "terror",
+   "história de terror",
+   "creepypasta",
+   "turno da madrugada",
+   "a sirene",
+   "conto de terror",
+   "suspense",
+   "escolha o final"
+  ],
+  "categoria": "24",
+  "privacidade": "private",
+  "publicar_em": "2026-12-19T20:00:00-03:00",
+  "feito_para_criancas": false,
+  "conteudo_sintetico": true
+ }
+}

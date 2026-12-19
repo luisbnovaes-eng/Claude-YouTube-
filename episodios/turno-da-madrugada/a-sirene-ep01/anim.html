@@ -1,0 +1,281 @@
+<!DOCTYPE html><html><body><canvas id="c"></canvas>
+<script>
+// TURNO DA MADRUGADA — "A SIRENE" EP1 (2D flat, noite, HUD de 3 caixas, final A/B)
+let L = {}, FALAS = [];
+function preparar(TL) { FALAS = TL.falas; for (const f of TL.falas) L[f.id] = f; }
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
+const back = x => { x = cl(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const VERM = '#ff3b3b', NOITE = '#0b0d1c', NOITE2 = '#151a33', AMAR = '#ffd36b';
+const W0 = 1080, H0 = 1920;
+function w(id, palavra) { const f = L[id]; const x = f.palavras.find(p => p.p.toLowerCase().includes(palavra)); return x ? x.i : f.inicio; }
+// alguém (voz) está falando agora? (boca abre nas palavras)
+function boca(voz, t) {
+  for (const f of FALAS) if (f.voz === voz && t >= f.inicio && t <= f.fim)
+    for (const p of f.palavras) if (t >= p.i && t <= p.f) return 0.4 + 0.6 * Math.abs(Math.sin((t - p.i) * 18));
+  return 0;
+}
+const T = {};
+function tempos() {
+  if (T.ok) return; T.ok = 1;
+  T.apaga = w('l02', 'apaga'); T.tres = w('l09', 'três'); T.sirene = w('l09', 'sirene'); T.apagou = w('l09', 'apagou');
+  T.acende = L.l13.inicio; T.radio = w('l14', 'rádio'); T.bat = w('l14', 'bateria'); T.fimSir = L.l14.inicio;
+}
+// ---------- HUD ----------
+function caixa(ctx, x, y, w_, rot, val, cor, pulso = 0) {
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.strokeStyle = cor; ctx.lineWidth = 4 + pulso * 4;
+  ctx.beginPath(); ctx.roundRect(x, y, w_, 118, 18); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#9aa3c7'; ctx.font = '700 28px Oswald'; ctx.fillText(rot, x + w_ / 2, y + 38);
+  ctx.fillStyle = cor; ctx.font = '700 46px Oswald'; ctx.fillText(val, x + w_ / 2, y + 95); ctx.restore();
+}
+function hud(ctx, t) {
+  let hora;
+  if (t < T.tres) hora = '02:' + String(Math.min(59, 41 + Math.floor(t / T.tres * 18))).padStart(2, '0');
+  else if (t < T.apagou + 3) hora = '03:00';
+  else hora = '03:' + String(Math.min(10, Math.floor((t - T.apagou - 3) / 2.2) + 1)).padStart(2, '0');
+  const toca = t >= T.sirene && t < T.fimSir;
+  const apagadas = t >= T.apagou;
+  caixa(ctx, 60, 250, 300, 'HORA', hora, hora === '03:10' ? VERM : '#fff');
+  caixa(ctx, 390, 250, 300, 'SIRENE', toca ? 'TOCANDO' : (t >= T.fimSir ? '???' : 'DESLIGADA'), toca ? VERM : '#7cf29a', toca ? (Math.sin(t * 8) > 0 ? 1 : 0) : 0);
+  caixa(ctx, 720, 250, 300, 'LUZES', apagadas ? 'APAGADAS' : 'ACESAS', apagadas ? '#9aa3c7' : AMAR);
+}
+function pilula(ctx, W) {
+  ctx.save(); ctx.font = '700 46px Oswald'; const txt = 'A SIRENE · EP1'; const ww = ctx.measureText(txt).width + 70;
+  ctx.fillStyle = VERM; ctx.beginPath(); ctx.roundRect(W / 2 - ww / 2, 140, ww, 78, 39); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, W / 2, 181); ctx.restore();
+}
+function rotulo(ctx, x, y, texto, tam, cor = '#fff', a = 1) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${tam}px Oswald`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = tam * .14; ctx.strokeStyle = 'rgba(0,0,0,.9)'; ctx.strokeText(texto, x, y);
+  ctx.fillStyle = cor; ctx.fillText(texto, x, y); ctx.restore();
+}
+// ---------- cenário ----------
+function ceu(ctx, W, H, t, escuro = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05060f'); g.addColorStop(1, '#1b1f3d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let k = 0; k < 60; k++) { const x = (k * 197) % W, y = (k * 131) % (H * .5); if ((k + Math.floor(t * 2)) % 9) ctx.fillRect(x, y, 3, 3); }
+  ctx.fillStyle = '#e9e6d0'; ctx.beginPath(); ctx.arc(W * .13, H * .3, 60, 0, 7); ctx.fill();
+  ctx.fillStyle = '#05060f'; ctx.beginPath(); ctx.arc(W * .13 + 24, H * .3 - 10, 53, 0, 7); ctx.fill();
+}
+function fabrica(ctx, x, base, s, t, sirLuz = 0, janelaVulto = 0) {
+  ctx.save(); ctx.translate(x, base); ctx.scale(s, s);
+  ctx.fillStyle = '#1e2240';
+  ctx.fillRect(-300, -300, 600, 300);
+  for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-300 + k * 150, -300); ctx.lineTo(-225 + k * 150, -380); ctx.lineTo(-150 + k * 150, -300); ctx.fill(); }
+  ctx.fillRect(180, -620, 70, 330); // chaminé
+  ctx.fillStyle = '#2a2f55'; ctx.fillRect(170, -640, 90, 30);
+  // poste da sirene
+  ctx.fillStyle = '#2a2f55'; ctx.fillRect(-250, -560, 18, 260);
+  ctx.fillStyle = '#3b4170'; ctx.beginPath(); ctx.moveTo(-290, -600); ctx.lineTo(-190, -600); ctx.lineTo(-210, -560); ctx.lineTo(-270, -560); ctx.fill();
+  if (sirLuz > 0) {
+    const a = t * 6;
+    ctx.save(); ctx.globalAlpha = .45 * sirLuz; ctx.fillStyle = VERM;
+    ctx.beginPath(); ctx.moveTo(-241, -585); ctx.arc(-241, -585, 900, a, a + .5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-241, -585); ctx.arc(-241, -585, 900, a + Math.PI, a + Math.PI + .5); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = VERM; ctx.beginPath(); ctx.arc(-241, -585, 24, 0, 7); ctx.fill();
+  }
+  // janelas quebradas
+  for (let k = 0; k < 5; k++) {
+    const jx = -260 + k * 110;
+    const vulto = janelaVulto > 0 && k === 2;
+    ctx.fillStyle = vulto ? `rgba(255,230,160,${janelaVulto})` : '#0c0e1d';
+    if (vulto) { ctx.save(); ctx.globalAlpha = .5 * janelaVulto; ctx.fillStyle = '#ffe6a0'; ctx.beginPath(); ctx.arc(jx + 35, -180, 120, 0, 7); ctx.fill(); ctx.restore(); ctx.fillStyle = `rgba(255,230,160,${janelaVulto})`; }
+    ctx.fillRect(jx, -230, 70, 100);
+    if (vulto) { // silhueta alta com olhos
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(jx + 35, -195, 16, 20, 0, 0, 7); ctx.fill(); ctx.fillRect(jx + 18, -178, 34, 48);
+      ctx.fillStyle = '#fff'; ctx.fillRect(jx + 28, -198, 5, 4); ctx.fillRect(jx + 39, -198, 5, 4);
+    }
+  }
+  ctx.fillStyle = '#0c0e1d'; ctx.fillRect(-60, -110, 120, 110);
+  ctx.restore();
+}
+function cidade(ctx, W, base, t, apagar) { // casinhas; janelas apagam em sequência a partir de "apagar"
+  const casas = [[60, 160, 120], [200, 210, 110], [330, 150, 130], [700, 190, 120], [840, 240, 100], [960, 170, 130]];
+  casas.forEach(([x, h, ww], k) => {
+    ctx.fillStyle = k % 2 ? '#181c36' : '#1d2242'; ctx.fillRect(x - ww / 2, base - h, ww, h);
+    ctx.beginPath(); ctx.moveTo(x - ww / 2 - 10, base - h); ctx.lineTo(x, base - h - 60); ctx.lineTo(x + ww / 2 + 10, base - h); ctx.fill();
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const idx = k * 4 + j * 2 + i;
+      const off = apagar != null && t > apagar + ((idx * 7) % 24) * 0.05;
+      ctx.fillStyle = off ? '#0b0d1c' : AMAR;
+      ctx.fillRect(x - ww / 2 + 18 + i * (ww / 2 - 8), base - h + 25 + j * 60, 32, 36);
+    }
+  });
+  ctx.fillStyle = '#0a0b16'; ctx.fillRect(0, base, W, 2000);
+}
+function lucas(ctx, x, y, s, t, olhos = 1, lanterna = false, escuro = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const resp = Math.sin(t * 2) * 3;
+  // corpo (uniforme azul)
+  ctx.fillStyle = escuro ? '#0d1022' : '#2b3f7a'; ctx.beginPath(); ctx.roundRect(-95, 40 + resp, 190, 230, 50); ctx.fill();
+  if (!escuro) { ctx.fillStyle = AMAR; ctx.beginPath(); ctx.arc(-45, 100 + resp, 14, 0, 7); ctx.fill(); }
+  // cabeça
+  ctx.fillStyle = escuro ? '#111428' : '#f0c8a0'; ctx.strokeStyle = '#0a0a14'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(0, -40 + resp, 95, 0, 7); ctx.fill(); ctx.stroke();
+  // boné
+  ctx.fillStyle = escuro ? '#080a18' : '#1c2a55'; ctx.beginPath(); ctx.arc(0, -70 + resp, 98, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  ctx.fillRect(-10, -88 + resp, 130, 22);
+  // olhos (pontos; no escuro, brancos)
+  ctx.fillStyle = escuro ? '#fff' : '#0a0a14';
+  const oy = -40 + resp;
+  ctx.beginPath(); ctx.ellipse(-32, oy, 11, 13 * olhos, 0, 0, 7); ctx.ellipse(32, oy, 11, 13 * olhos, 0, 0, 7); ctx.fill();
+  // boca
+  const b = boca('lucas', t);
+  if (!escuro) { ctx.fillStyle = '#4a1a1a'; ctx.beginPath(); ctx.ellipse(0, 10 + resp, 20, 4 + 16 * b, 0, 0, 7); ctx.fill(); }
+  if (lanterna) {
+    ctx.fillStyle = '#555'; ctx.fillRect(80, 120 + resp, 60, 26);
+    const g = ctx.createRadialGradient(140, 133, 10, 500, 133, 420); g.addColorStop(0, 'rgba(255,240,180,.55)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(140, 133); ctx.lineTo(700, -80); ctx.lineTo(700, 340); ctx.fill();
+  }
+  ctx.restore();
+}
+function radio(ctx, x, y, s, t, led, semBateria = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#26282e'; ctx.fillRect(40, -170, 22, 90); // antena
+  ctx.fillStyle = '#33363f'; ctx.beginPath(); ctx.roundRect(-80, -90, 160, 260, 26); ctx.fill();
+  ctx.fillStyle = '#1b1d23'; for (let k = 0; k < 6; k++) ctx.fillRect(-55, -50 + k * 18, 110, 8);
+  ctx.fillStyle = led ? led : '#222'; ctx.beginPath(); ctx.arc(-45, -70, 11, 0, 7); ctx.fill();
+  if (led) { ctx.fillStyle = led; ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(-45, -70, 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.fillStyle = '#5a5e6a'; ctx.beginPath(); ctx.arc(0, 110, 24, 0, 7); ctx.fill();
+  if (semBateria > 0) { // tampa aberta, compartimento vazio
+    ctx.fillStyle = '#0d0e12'; ctx.fillRect(-55, 10, 110, 130 * semBateria);
+    ctx.strokeStyle = '#777'; ctx.lineWidth = 4; ctx.strokeRect(-55, 10, 110, 130 * semBateria);
+  }
+  ctx.restore();
+}
+function guarita(ctx, W, H, t, luz) { // interior: parede, janela com a fábrica, mesa
+  ctx.fillStyle = luz ? '#3a3350' : '#07080f'; ctx.fillRect(0, 0, W, H);
+  // janela
+  ctx.save(); ctx.beginPath(); ctx.rect(150, 470, 780, 560); ctx.clip();
+  ceu(ctx, W, H, t); fabrica(ctx, 560, 1030, .8, t, t > T.sirene && t < T.fimSir ? 1 : 0, (t > T.bat + .6 && t < L.l15.inicio) ? cl((t - T.bat - .6) * 3) : 0);
+  ctx.restore();
+  ctx.strokeStyle = luz ? '#5c5478' : '#141626'; ctx.lineWidth = 22; ctx.strokeRect(150, 470, 780, 560);
+  ctx.beginPath(); ctx.moveTo(540, 470); ctx.lineTo(540, 1030); ctx.stroke();
+  // lâmpada
+  if (luz) { const g = ctx.createRadialGradient(W / 2, 380, 10, W / 2, 380, 700); g.addColorStop(0, 'rgba(255,220,140,.35)'); g.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = AMAR; ctx.beginPath(); ctx.arc(W / 2, 430, 20, 0, 7); ctx.fill(); }
+  // mesa
+  ctx.fillStyle = luz ? '#5a4030' : '#0b0b12'; ctx.fillRect(0, 1330, W, 60); ctx.fillStyle = luz ? '#3f2c20' : '#08080d'; ctx.fillRect(0, 1390, W, 600);
+}
+function vermelhoGira(ctx, W, H, t, a = 1) { // luz da sirene lavando a sala escura
+  ctx.save(); ctx.globalAlpha = a * (0.18 + 0.17 * Math.max(0, Math.sin(t * 6))); ctx.fillStyle = VERM; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+function caderno(ctx, W, H, t, u) {
+  ctx.fillStyle = '#06070d'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, 900, 50, W / 2, 900, 700); g.addColorStop(0, 'rgba(255,240,180,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.translate(W / 2, 950); ctx.rotate(-.04);
+  ctx.fillStyle = '#e8dfc5'; ctx.fillRect(-400, -420, 800, 840);
+  ctx.strokeStyle = '#9fb4d8'; ctx.lineWidth = 3; for (let k = -360; k < 400; k += 60) { ctx.beginPath(); ctx.moveTo(-380, k); ctx.lineTo(380, k); ctx.stroke(); }
+  ctx.strokeStyle = '#e88'; ctx.beginPath(); ctx.moveTo(-300, -420); ctx.lineTo(-300, 420); ctx.stroke();
+  ctx.font = '700 40px Oswald'; ctx.fillStyle = '#2a3a6a'; ctx.textAlign = 'left';
+  const linhas = ['22:00 — Ronda ok.', '00:30 — Portão fechado.', '02:15 — Rádio chiando.', '03:00 — Sirene. Apaguei tudo.'];
+  linhas.forEach((s, k) => ctx.fillText(s, -280, -320 + k * 120));
+  // última linha escrita aos poucos, em vermelho
+  const tx = '03:10 — A Marta mandou acender.';
+  const p = cl((t - L.l08.inicio) / (L.l08.fim - L.l08.inicio));
+  if (p > 0) { ctx.fillStyle = '#b01818'; ctx.font = '700 46px Oswald'; ctx.fillText(tx.slice(0, Math.ceil(tx.length * p)), -280, 180); }
+  ctx.restore();
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function treme(ctx, t, ini, dur, amp) { if (t > ini && t < ini + dur) { const k = 1 - (t - ini) / dur; ctx.translate(Math.sin(t * 90) * amp * k, Math.cos(t * 77) * amp * k); } }
+
+// ---------- cenas ----------
+function cena(ctx, t, TL, W, H) {
+  tempos();
+  ctx.save();
+  if (t < L.l03.inicio - .2) { // S1: cidade, a sirene, as luzes apagam
+    ceu(ctx, W, H, t);
+    fabrica(ctx, W * .55, 1250, 1.1, t, t > w('l01', 'sirene') && t < L.l02.inicio ? 1 : 0);
+    cidade(ctx, W, 1380, t, T.apaga);
+  } else if (t < L.l04.inicio - .2) { // S2: Lucas chega com a lanterna
+    const u = t - L.l03.inicio;
+    ceu(ctx, W, H, t); fabrica(ctx, W * .6, 1300, 1.25, t);
+    ctx.fillStyle = '#0a0b16'; ctx.fillRect(0, 1300, W, 700);
+    // portão com placa
+    ctx.strokeStyle = '#3b4170'; ctx.lineWidth = 12; for (let k = 0; k < 12; k++) { ctx.beginPath(); ctx.moveTo(40 + k * 90, 1080); ctx.lineTo(40 + k * 90, 1380); ctx.stroke(); }
+    ctx.fillStyle = '#c9b48a'; ctx.fillRect(250, 1000, 580, 120); rotulo(ctx, 540, 1040, 'TECELAGEM AURORA', 52, '#3a2a10');
+    rotulo(ctx, 540, 1092, 'FECHADA DESDE 1986', 34, VERM);
+    lucas(ctx, -150 + 480 * ease(u / 2.5), 1430, 1, t, 1, true);
+  } else if (t < L.l07.inicio - .2) { // S3: guarita, regras pelo rádio
+    guarita(ctx, W, H, t, true);
+    lucas(ctx, 330, 1210, 1.05, t, boca('marta', t) ? .9 : 1);
+    const led = boca('marta', t) ? '#4cff7a' : null;
+    radio(ctx, 790, 1220, 1, t, led);
+    if (t > L.l04.inicio && t < L.l06.inicio) {
+      const a = cl((t - w('l04', 'quando')) * 3);
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.beginPath(); ctx.roundRect(110, 500, 860, 200, 26); ctx.fill(); ctx.restore();
+      rotulo(ctx, 540, 560, 'REGRA Nº 1', 50, VERM, a);
+      rotulo(ctx, 540, 640, 'SIRENE TOCOU → APAGUE TUDO', 58, '#fff', a);
+      if (t > L.l05.inicio) rotulo(ctx, 540, 770, 'NEM SE FOR ELA', 70, VERM, cl((t - w('l05', 'eu')) * 3));
+    }
+  } else if (t < L.l09.inicio - .2) { // S4: o caderno do vigia antigo
+    caderno(ctx, W, H, t, t - L.l07.inicio);
+  } else if (t < L.l10.inicio - .1) { // S5: 03:00, sirene, Lucas apaga tudo
+    const luz = t < T.apagou;
+    treme(ctx, t, T.sirene, .6, 10);
+    guarita(ctx, W, H, t, luz);
+    if (t > T.sirene) vermelhoGira(ctx, W, H, t, luz ? .5 : 1);
+    lucas(ctx, 330, 1210, 1.05, t, 1, false, !luz);
+    radio(ctx, 790, 1220, 1, t, null);
+    if (t < T.sirene) rotulo(ctx, 540, 1600, '03:00', 160, VERM, cl((t - T.tres) * 3));
+    // interruptor
+    ctx.fillStyle = '#ddd'; ctx.fillRect(960, 1080, 60, 100); ctx.fillStyle = '#888'; ctx.fillRect(978, luz ? 1095 : 1135, 24, 32);
+  } else if (t < L.l14.inicio - .1) { // S6: escuro, a "Marta" pede pra acender
+    const ac = t > T.acende;
+    if (ac) { ctx.translate(540, 1100); const z = 1 + .12 * ease((t - T.acende) / 1.2); ctx.scale(z, z); ctx.translate(-540, -1100); }
+    treme(ctx, t, T.acende, .8, 14);
+    guarita(ctx, W, H, t, false);
+    vermelhoGira(ctx, W, H, t);
+    lucas(ctx, 330, 1210, 1.05, t, t > L.l11.inicio ? 1.4 : 1, false, true);
+    const falaM = boca('marta', t) || boca('coisa', t);
+    radio(ctx, 790, 1220, 1, t, falaM ? (ac ? VERM : '#4cff7a') : null);
+    if (t > L.l11.inicio && t < L.l12.inicio) rotulo(ctx, 540, 1580, 'AINDA TOCANDO', 90, VERM, cl((t - L.l11.inicio) * 3));
+  } else if (t < L.l15.inicio - .2) { // S7: o rádio estava sem bateria + vulto na janela
+    const u = t - L.l14.inicio;
+    guarita(ctx, W, H, t, false);
+    if (t < T.fimSir) vermelhoGira(ctx, W, H, t);
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 1045, W, H);
+    const s = 1.05 + .15 * ease(u / 2);
+    radio(ctx, 540, 1250, s, t, null, ease((t - T.radio) * 2));
+    if (t > T.radio + .5) rotulo(ctx, 540, 1500, 'DESLIGADO', 90, '#fff', cl((t - T.radio - .5) * 3));
+    if (t > T.bat) rotulo(ctx, 540, 1600, 'SEM BATERIA', 76, VERM, cl((t - T.bat) * 3));
+  } else { // S8: A ou B
+    const u = t - L.l15.inicio;
+    ctx.fillStyle = NOITE; ctx.fillRect(0, 0, W, H);
+    vermelhoGira(ctx, W, H, t, .4);
+    rotulo(ctx, 540, 470, 'E AGORA?', 130, '#fff', cl(u * 3));
+    const cA = back((t - w('l15', 'responde') + .3) * 3), cB = back((t - w('l15', 'calado') + .3) * 3);
+    [[cA, 'A', 'RESPONDE', 'PELO RÁDIO', 720], [cB, 'B', 'FICA CALADO', 'NO ESCURO', 1040]].forEach(([s, l, a, b, y]) => {
+      if (s <= 0) return; ctx.save(); ctx.translate(540, y); ctx.scale(s, s);
+      ctx.fillStyle = l === 'A' ? '#2a3f7a' : '#3a1420'; ctx.strokeStyle = VERM; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.roundRect(-430, -130, 860, 260, 30); ctx.fill(); ctx.stroke();
+      rotulo(ctx, -300, 0, l, 170, VERM); rotulo(ctx, 90, -45, a, 76); rotulo(ctx, 90, 50, b, 60, '#c9cfe8');
+      ctx.restore();
+    });
+    const pul = 1 + Math.sin(t * 6) * .04;
+    ctx.save(); ctx.translate(540, 1320); ctx.scale(pul, pul); ctx.globalAlpha = cl((t - w('l15', 'comenta')) * 3);
+    ctx.fillStyle = VERM; ctx.beginPath(); ctx.roundRect(-330, -60, 660, 120, 60); ctx.fill(); rotulo(ctx, 0, 0, 'COMENTA A OU B 👇', 62); ctx.restore();
+  }
+  ctx.restore();
+  // vinheta
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  pilula(ctx, W); hud(ctx, t);
+}
+window.OPCOES_LEGENDA = { y: 1920 * 0.9, corDestaque: '#ff3b3b' };
+
+function capa(ctx, W, H) {
+  T.ok = 0; tempos();
+  ceu(ctx, W, H, 0);
+  fabrica(ctx, W * .5, H * .7, 1.5, 1.3, 1, 1);
+  ctx.fillStyle = '#0a0b16'; ctx.fillRect(0, H * .7, W, H);
+  ctx.fillStyle = 'rgba(255,59,59,.18)'; ctx.fillRect(0, 0, W, H);
+  lucas(ctx, W * .5, H * .8, 1.2, 0, 1.4, false, true);
+  rotulo(ctx, W / 2, H * .13, 'A SIRENE', 210, VERM);
+  rotulo(ctx, W / 2, H * .22, 'NÃO ACENDA A LUZ', 92, '#fff');
+  pilula(ctx, W);
+}
+</script></body></html>

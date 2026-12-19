@@ -4,7 +4,11 @@
 Uso:  python3 pipeline/tts_offline.py episodios/<serie>/<ep>
 
 Gera o mesmo que tts.py: audio/falas/<id>.wav e timeline.json.
-- Narrador: voz pm_santa (pt-BR), velocidade 1.08, EQ quente.
+- Vozes: pm_santa por padrão. Para outros personagens, em episodio.json:
+  "tts": {"vozes_offline": {"lucas": {"voz": "pm_alex", "veloc": 1.0}}}
+  (vozes pt-BR do Kokoro: pm_santa, pm_alex, pf_dora). Cada fala aceita
+  "veloc" e "filtro_extra" (aplicado ANTES da EQ, a 24 kHz; pode mudar a
+  duração, ex. asetrate para engrossar: os tempos são reescalados).
 - Tags de emoção ([animado]...) são removidas (o Kokoro não as entende).
 - Sincronia: cada frase (cortada em , . ! ? :) é sintetizada separada,
   então o início de cada frase é exato; as palavras são distribuídas
@@ -63,14 +67,18 @@ def main(ep_dir: Path):
     def vogais(w):
         return max(1, len(re.findall(r"[aeiouáéíóúâêôãõà]", w.lower())))
 
+    vozes_off = ep.get("tts", {}).get("vozes_offline", {})
     t = float(ep.get("inicio", 0.6))
     linhas = []
     for fala in ep["falas"]:
         txt = re.sub(r"\[[^\]]*\]\s*", "", fala["texto"]).strip()
         partes = [p.strip() for p in re.findall(r"[^,.!?:]+[,.!?:]*", txt) if p.strip(" .")]
+        cfg_voz = vozes_off.get(fala["voz"], {})
+        voz = cfg_voz.get("voz", VOZ)
+        veloc = float(fala.get("veloc", cfg_voz.get("veloc", VELOC)))
         audio, palavras, pos = [], [], 0.0
         for j, p in enumerate(partes):
-            s, _ = k.create(p.replace("...", ","), voice=VOZ, speed=VELOC, lang="pt-br")
+            s, _ = k.create(p.replace("...", ","), voice=voz, speed=veloc, lang="pt-br")
             s = aparar(np.asarray(s, dtype=np.float32))
             d = len(s) / SR
             ws = p.split()
@@ -90,16 +98,24 @@ def main(ep_dir: Path):
         a = np.concatenate(audio)
         bruto = falas_dir / f"{fala['id']}_bruto.wav"
         sf.write(bruto, a, SR)
-        af = EQ + (f",{fala['filtro_extra']}" if fala.get("filtro_extra") else "")
+        extra = fala.get("filtro_extra") or cfg_voz.get("filtro_extra")
+        af = (f"{extra}," if extra else "") + EQ
+        wav = falas_dir / f"{fala['id']}.wav"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(bruto), "-af", af,
-                        "-ar", "48000", "-ac", "1", str(falas_dir / f"{fala['id']}.wav")],
-                       check=True)
+                        "-ar", "48000", "-ac", "1", str(wav)], check=True)
         bruto.unlink()
-        d = len(a) / SR
+        d_bruto = len(a) / SR
+        d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+                  "format=duration", "-of", "csv=p=0", str(wav)]).strip())
+        if abs(d - d_bruto) > 0.05:  # filtro mudou a duração: reescala as palavras
+            esc = d / d_bruto
+            for w in palavras:
+                w["i"] = round(t + (w["i"] - t) * esc, 3)
+                w["f"] = round(t + (w["f"] - t) * esc, 3)
         linhas.append({"id": fala["id"], "voz": fala["voz"], "texto": fala["texto"],
                        "legenda": fala.get("legenda", True), "inicio": round(t, 3),
                        "fim": round(t + d, 3), "nota_stt": None, "palavras": palavras})
-        print(f"{fala['id']}: {d:.2f}s (offline)")
+        print(f"{fala['id']}: {d:.2f}s (offline, {voz})")
         t += d + float(fala.get("pausa_depois", 0.35))
 
     total = t + float(ep.get("final", 1.5))
