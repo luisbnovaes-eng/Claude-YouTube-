@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Monta um episódio do começo ao fim e coloca na fila de publicação.
 
-Uso:  python3 pipeline/build.py episodios/<serie>/<ep> [--sem-tts]
+Uso:  python3 pipeline/build.py episodios/<serie>/<ep> [--sem-tts] [--offline]
 
 1. tts.py      falas + timeline.json   (pula com --sem-tts se já existir)
+               Usa tts_offline.py (Kokoro) se passar --offline, se
+               episodio.json tiver "tts": {"offline": true}, ou se a
+               ElevenLabs não tiver créditos para as falas.
 2. render.js   video_mudo.mp4 + capa.jpg
 3. mix.py      audio/mix.wav
 4. junta tudo  fila/<slug>/video.mp4, capa.jpg, meta.json
@@ -25,11 +28,44 @@ def run(*cmd):
     subprocess.run(list(map(str, cmd)), check=True, cwd=RAIZ)
 
 
+def creditos_elevenlabs():
+    """Caracteres que ainda restam no plano (None se não deu para checar)."""
+    try:
+        import os
+        import requests
+        r = requests.get("https://api.elevenlabs.io/v1/user/subscription",
+                         headers={"xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "proxy-injeta")},
+                         timeout=30)
+        r.raise_for_status()
+        j = r.json()
+        return j["character_limit"] - j["character_count"]
+    except Exception as e:  # sem rede/sem chave: tenta a ElevenLabs mesmo
+        print("não deu para checar créditos da ElevenLabs:", e)
+        return None
+
+
+def usar_offline(ep):
+    if "--offline" in sys.argv or ep.get("tts", {}).get("offline") is True:
+        return True
+    precisa = sum(len(f["texto"]) for f in ep["falas"]) * int(ep.get("tts", {}).get("takes", 2))
+    resta = creditos_elevenlabs()
+    if resta is not None and resta < precisa:
+        print(f"ElevenLabs sem créditos ({resta} < {precisa}): usando voz offline.")
+        return True
+    return False
+
+
 def main():
     ep_dir = Path(sys.argv[1]).resolve()
     ep = json.loads((ep_dir / "episodio.json").read_text())
     if "--sem-tts" not in sys.argv or not (ep_dir / "timeline.json").exists():
-        run(sys.executable, "pipeline/tts.py", ep_dir)
+        script = "pipeline/tts_offline.py" if usar_offline(ep) else "pipeline/tts.py"
+        run(sys.executable, script, ep_dir)
+    musica = ep.get("musica")
+    if musica and not (ep_dir / "audio" / musica["arquivo"]).exists():
+        print("música não encontrada: usando canal/musica/padrao.mp3")
+        (ep_dir / "audio").mkdir(parents=True, exist_ok=True)
+        shutil.copy(RAIZ / "canal" / "musica" / "padrao.mp3", ep_dir / "audio" / musica["arquivo"])
     run("node", "pipeline/render.js", ep_dir)
     run(sys.executable, "pipeline/mix.py", ep_dir)
 

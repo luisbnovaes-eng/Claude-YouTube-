@@ -47,6 +47,19 @@ terror antigas, use só se pedirem.
    O GitHub Actions publica o que está em `fila/`.
 10. Termine com um resumo curto: série, título, duração, link do commit.
 
+## Até 03/01/2027: modo sem créditos da ElevenLabs
+Os créditos da ElevenLabs acabaram e renovam em 03/01/2027. Até lá:
+- `build.py` detecta sozinho e usa a **voz offline** (`pipeline/tts_offline.py`,
+  Kokoro `pm_santa`). Não tente gerar voz, música ou efeitos na ElevenLabs.
+- Música: use `"musica": {"arquivo": "musica.mp3", "vol": -20}`; se o arquivo
+  não existir, o build copia `canal/musica/padrao.mp3`. Sem `sfx`.
+- Escreva números por extenso nas falas ("vinte e oito graus") e frases
+  curtas, separadas por vírgula/ponto (a sincronia das legendas é por frase).
+- `nota_stt` fica `null` (não há transcrição): no passo 7, troque essa
+  checagem por conferir que nenhuma fala passa de ~6 s e que as legendas
+  aparecem nos quadros extraídos. As outras checagens continuam.
+- A partir de 03/01/2027 tudo volta ao normal sozinho (o build vê os créditos).
+
 ## Regras fixas
 - Vozes: `eleven_v3`, stability 0, 2 takes por fala (o pipeline escolhe o
   take que a transcrição lê melhor). Vozes por personagem ficam na bíblia.
