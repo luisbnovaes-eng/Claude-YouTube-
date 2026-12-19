@@ -8,8 +8,12 @@ terror antigas, use só se pedirem.
 
 ## Rotina de um episódio novo
 1. Leia `series/<serie>.md` (bíblia da série) e `publicados/` para saber o
-   último episódio e não repetir história.
-2. Escolha a pauta e **cheque os fatos na web** (2 fontes confiáveis por
+   último episódio e não repetir história. No Fato Estranho, leia também
+   `estrategia/pautas.md`, `estrategia/conteudo.md` e `estrategia/alcance.md`.
+2. Escolha a pauta (Fato Estranho: data comemorativa do dia, se houver;
+   senão a primeira pauta livre do pilar do dia da semana, fuso de
+   Brasília, em `estrategia/pautas.md`; marque `[x]` com o episódio) e
+   **cheque os fatos na web** (2 fontes confiáveis por
    afirmação, anotadas em `fontes` no episodio.json). Sem fontes, sem vídeo.
 3. Escreva o roteiro em `episodios/<serie>/epNN/episodio.json` (formato em
    `episodios/teste/ep00/episodio.json`):
@@ -34,7 +38,10 @@ terror antigas, use só se pedirem.
    Se algo falhar e você não conseguir corrigir, NÃO coloque na fila:
    deixe em `episodios/` e explique no resumo.
 8. Preencha `youtube` no episodio.json (título ≤ 100 caracteres com gancho,
-   descrição, tags, `conteudo_sintetico: true`). Para agendar, use
+   descrição, tags, `conteudo_sintetico: true`). Fato Estranho: título por
+   uma das fórmulas de `estrategia/conteudo.md`; descrição no molde de lá
+   (abre com pergunta para comentar, fontes, chamada para compartilhar);
+   tags base + pilar + específicas de `estrategia/alcance.md`. Para agendar, use
    `publicar_em` no fuso de Brasília (`-03:00`).
 9. `git add -A && git commit -m "EP NN <serie>: <título>" && git push`
    O GitHub Actions publica o que está em `fila/`.

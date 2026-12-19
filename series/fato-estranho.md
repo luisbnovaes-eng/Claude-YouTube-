@@ -13,6 +13,22 @@ Slogan: "O mundo é mais estranho do que te contaram."
 6. **A virada:** um detalhe a mais que surpreende.
 7. **Encerramento:** "Segue o Fato Estranho pra descobrir mais uma amanhã."
 
+## Pilares (um por dia da semana; pautas em `estrategia/pautas.md`)
+Seg animais bizarros · Ter seu corpo é estranho · Qua espaço · Qui lugares
+impossíveis · Sex **Mito ou Verdade?** (série fixa: pílula "MITO OU
+VERDADE?", selo MITO rosa / VERDADE lima; estrutura em
+`estrategia/conteudo.md`) · Sáb história estranha · Dom ciência do dia a dia
+(ou pergunta dos comentários).
+
+## Gancho, virada e o que nunca fazer
+- O gancho já é o fato (modelos em `estrategia/conteudo.md`). Proibido
+  abrir com "você sabia que", "olha isso", "fala, galera".
+- A virada é um segundo fato menor que muda o jeito de ver o primeiro.
+- Quando houver, puxe um gancho brasileiro (tem no Brasil? onde?).
+- Nunca: "fato" sem 2 fontes, nojento/assustador demais, tragédia
+  recente, política partidária, conselho médico, imagens ou personagens
+  de terceiros, título que o vídeo não cumpre.
+
 ## Visual
 - Fundo roxo (`MARCA.fundo`), destaques em lima `#d4ff3a`, branco, rosa
   `#ff4fa3` para alertas. Use `canal/marca/marca.js` no anim.html.

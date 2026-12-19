@@ -19,3 +19,7 @@ curiosidades, fatos estranhos, você sabia, curiosidades sobre animais, ciência
 **Imagens:** canal/marca/avatar.png (foto) · banner.png (banner) · marca_dagua.png (marca d'água)
 **País:** Brasil · **Idioma:** Português
 **Público:** "Não, não é conteúdo para crianças" (geral, mas não infantil)
+
+**Descrição alternativa para testar (versão B, foco em confiança):** ver
+`estrategia/posicionamento.md` (comandos 06/07). Sugestão: usar a B por 30
+dias e comparar a taxa de inscrição.
