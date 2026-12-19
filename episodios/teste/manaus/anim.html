@@ -1,0 +1,297 @@
+<!DOCTYPE html><html><body><canvas id="c"></canvas>
+<script src="../../../canal/marca/marca.js"></script>
+<script>
+const M = window.MARCA;
+let L = {};
+function preparar(TL) { for (const f of TL.falas) L[f.id] = f; }
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
+const back = x => { x = cl(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const NEGRO = '#2a1408', NEGRO2 = '#4a2410', SOLI = '#c9935a', SOLI2 = '#dcae78';
+const CENAS = ['l01', 'l02', 'l03', 'l04', 'l05', 'l06', 'l07', 'l08', 'l09', 'l10', 'l11'];
+function cenaAtual(t) {
+  let i = 0;
+  for (let k = 0; k < CENAS.length; k++) if (t >= L[CENAS[k]].inicio - 0.2) i = k;
+  return [i, t - (L[CENAS[i]].inicio - 0.2)];
+}
+function palavraT(id, palavra) {
+  const w = L[id].palavras.find(w => w.p.toLowerCase().includes(palavra));
+  return (w ? w.i : L[id].inicio) - L[id].inicio + 0.2;
+}
+function pilula(ctx, W, texto) {
+  ctx.save(); ctx.font = '700 46px Oswald';
+  const w = ctx.measureText(texto).width + 70;
+  ctx.fillStyle = M.lima; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, 150, w, 78, 39); ctx.fill();
+  ctx.fillStyle = M.roxo; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, W / 2, 191);
+  ctx.restore();
+}
+function rotulo(ctx, x, y, texto, tam, cor = '#fff', a = 1) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${tam}px Oswald`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = tam * .14; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(texto, x, y);
+  ctx.fillStyle = cor; ctx.fillText(texto, x, y); ctx.restore();
+}
+function etiqueta(ctx, x, y, texto, cor, s = 1, tam = 60) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.font = `700 ${tam}px Oswald`;
+  const w = ctx.measureText(texto).width + 60;
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.roundRect(-w / 2, -tam * .85, w, tam * 1.7, 22); ctx.fill();
+  rotulo(ctx, 0, 0, texto, tam); ctx.restore();
+}
+
+// ---------- desenhos ----------
+// rio visto de cima: faixa esquerda escura, direita barrenta, fronteira ondulada
+function rios(ctx, x0, y0, w, h, t, mistura = 0, larg = 1) {
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 40); ctx.clip();
+  ctx.fillStyle = SOLI; ctx.fillRect(x0, y0, w, h);
+  const mx = x0 + w * .5;
+  // fronteira: começa reta e vai ficando bagunçada com "mistura"
+  ctx.fillStyle = NEGRO; ctx.beginPath(); ctx.moveTo(x0, y0);
+  for (let y = 0; y <= h; y += 12) {
+    const prof = y / h;
+    const amp = 10 + mistura * 90 * prof;
+    const x = mx + Math.sin(y / 38 - t * 2) * amp + Math.sin(y / 17 + t * 3) * amp * .4;
+    ctx.lineTo(x, y0 + y);
+  }
+  ctx.lineTo(x0, y0 + h); ctx.fill();
+  // redemoinhos de mistura
+  if (mistura > 0) for (let k = 0; k < 14; k++) {
+    const yy = y0 + h * (.35 + .6 * ((k * .137 + t * .05) % 1)), xx = mx + Math.sin(k * 2.3 + t) * 70 * mistura;
+    ctx.fillStyle = k % 2 ? 'rgba(201,147,90,.55)' : 'rgba(42,20,8,.55)';
+    ctx.beginPath(); ctx.ellipse(xx, yy, 30 * mistura + 8, 14, t + k, 0, 7); ctx.fill();
+  }
+  // brilhos da correnteza (Negro lento, Solimões rápido)
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (let k = 0; k < 9; k++) {
+    const yl = y0 + ((k * 137 + t * 60) % h), xl = x0 + 40 + (k * 53) % (w * .4 - 80);
+    ctx.beginPath(); ctx.moveTo(xl, yl); ctx.lineTo(xl, yl + 40); ctx.stroke();
+    const yr = y0 + ((k * 151 + t * 210) % h), xr = mx + 60 + (k * 61) % (w * .4 - 80);
+    ctx.beginPath(); ctx.moveTo(xr, yr); ctx.lineTo(xr, yr + 60); ctx.stroke();
+  }
+  ctx.restore();
+}
+function barco(ctx, x, y, s, t) {
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 3) * 4); ctx.scale(s, s);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(70, 0); ctx.lineTo(50, 28); ctx.lineTo(-55, 28); ctx.fill();
+  ctx.fillStyle = M.rosa; ctx.fillRect(-35, -34, 60, 34);
+  ctx.fillStyle = '#9fd8ff'; ctx.fillRect(-27, -26, 18, 14); ctx.fillRect(-3, -26, 18, 14);
+  ctx.restore();
+}
+function cidade(ctx, cx, base, s, t) { // horizonte fofo com teatro de cúpula colorida
+  ctx.save(); ctx.translate(cx, base); ctx.scale(s, s);
+  const pr = [[-460, 220, 110], [-330, 330, 90], [-220, 260, 100], [170, 300, 95], [290, 380, 85], [400, 240, 110]];
+  pr.forEach(([x, h, w], k) => {
+    ctx.fillStyle = k % 2 ? '#3d2a6e' : '#4a3482'; ctx.fillRect(x - w / 2, -h, w, h);
+    ctx.fillStyle = 'rgba(212,255,58,.65)';
+    for (let yy = -h + 25; yy < -20; yy += 42) for (let xx = -w / 2 + 18; xx < w / 2 - 18; xx += 30)
+      if ((xx * 7 + yy * 3 + k) % 5 > 1) ctx.fillRect(x + xx, yy, 12, 18);
+  });
+  // teatro: corpo rosa claro + cúpula com faixas
+  ctx.fillStyle = '#f6c6d8'; ctx.fillRect(-120, -170, 240, 170);
+  ctx.fillStyle = '#fff'; for (let k = -100; k <= 80; k += 45) ctx.fillRect(k, -150, 20, 150);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, -170, 110, 130, 0, Math.PI, 0); ctx.clip();
+  for (let k = -6; k < 6; k++) { ctx.fillStyle = k % 2 ? '#2f8f5a' : '#f2c230'; ctx.beginPath(); ctx.moveTo(0, -300); ctx.lineTo(k * 40, -170); ctx.lineTo(k * 40 + 40, -170); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.arc(0, -305, 12, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function termometro(ctx, x, y, nivel, cor, txt, a = 1) {
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-38, -300, 76, 330, 38); ctx.fill(); ctx.beginPath(); ctx.arc(0, 50, 66, 0, 7); ctx.fill();
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(0, 50, 50, 0, 7); ctx.fill();
+  const h = 300 * nivel; ctx.beginPath(); ctx.roundRect(-20, 20 - h, 40, h + 10, 20); ctx.fill();
+  ctx.restore();
+  rotulo(ctx, x, y - 370, txt, 110, '#fff', a);
+}
+function setas(ctx, x, y, t, vel, cor, n = 3) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = cor;
+  for (let k = 0; k < n; k++) {
+    const yy = ((k / n + t * vel) % 1) * 300 - 150;
+    ctx.globalAlpha = 1 - Math.abs(yy) / 160;
+    ctx.beginPath(); ctx.moveTo(-40, yy - 30); ctx.lineTo(0, yy + 20); ctx.lineTo(40, yy - 30); ctx.lineTo(40, yy - 5); ctx.lineTo(0, yy + 45); ctx.lineTo(-40, yy - 5); ctx.fill();
+  }
+  ctx.restore();
+}
+function folha(ctx, x, y, s, r, cor = '#4caf50') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, s);
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(0, -40); ctx.quadraticCurveTo(30, 0, 0, 40); ctx.quadraticCurveTo(-30, 0, 0, -40); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(0, 36); ctx.stroke();
+  ctx.restore();
+}
+function xicara(ctx, x, y, s, cor) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.lineWidth = 22; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(150, 0, 55, -1.2, 1.2); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-160, -90); ctx.lineTo(160, -90); ctx.quadraticCurveTo(150, 120, 0, 130); ctx.quadraticCurveTo(-150, 120, -160, -90); ctx.fill();
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(0, -80, 145, 26, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8e0f5'; ctx.beginPath(); ctx.ellipse(0, 140, 230, 30, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function terra(ctx, x, y, r, t) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = '#2d6fd6'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
+  ctx.fillStyle = '#4cb36b';
+  const o = (t * 20) % 400;
+  [[-120, -60, 120, 90], [80, 40, 150, 110], [-40, 150, 90, 60], [200, -140, 80, 70]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.ellipse(a - o + 200, b, c, d, .4, 0, 7); ctx.fill(); });
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-60, -40, 160, 30, -.3, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(160,210,255,.5)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, r + 8, 0, 7); ctx.stroke();
+  ctx.restore();
+}
+function satelite(ctx, x, y, s, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t) * .15); ctx.scale(s, s);
+  ctx.fillStyle = '#5aa0ff'; ctx.fillRect(-170, -30, 110, 60); ctx.fillRect(60, -30, 110, 60);
+  ctx.strokeStyle = '#1b2f5c'; ctx.lineWidth = 4; for (let k = -150; k < 170; k += 30) if (Math.abs(k) > 50) { ctx.beginPath(); ctx.moveTo(k, -30); ctx.lineTo(k, 30); ctx.stroke(); }
+  ctx.fillStyle = '#ddd'; ctx.fillRect(-60, -45, 120, 90);
+  ctx.fillStyle = M.lima; ctx.beginPath(); ctx.arc(0, 60, 22, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- cenas ----------
+function cena(ctx, t, TL, W, H) {
+  M.fundo(ctx, W, H, t);
+  const [i, u] = cenaAtual(t);
+  const cx = W / 2, cy = H * 0.4;
+  if (i === 0) { // gancho: cidade + dois rios que não se misturam
+    cidade(ctx, cx, cy + 40, 1.0 * ease(u * 2) + .001, t);
+    const rr = ease((u - .4) * 1.5);
+    rios(ctx, 60, cy + 60, W - 120, 560 * rr + 1, t);
+    if (rr > .5) barco(ctx, cx + 200, cy + 200, 1, t);
+    const tm = palavraT('l01', 'misturam');
+    rotulo(ctx, cx, cy + 420, 'NÃO SE MISTURAM?!', 96, M.lima, cl((u - tm) * 4));
+  }
+  if (i === 1) { // Manaus no mapa, nomes dos rios
+    rios(ctx, 60, cy - 250, W - 120, 900, t);
+    const s = back(u * 2.5);
+    ctx.save(); ctx.translate(cx, cy - 120); ctx.scale(s, s);
+    ctx.fillStyle = M.rosa; ctx.beginPath(); ctx.arc(0, -60, 60, Math.PI, 0); ctx.lineTo(0, 60); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -60, 24, 0, 7); ctx.fill(); ctx.restore();
+    etiqueta(ctx, cx, cy - 330, 'MANAUS · AM', M.roxo2, back(u * 2.5), 64);
+    const tn = palavraT('l02', 'negro'), ts = palavraT('l02', 'solim');
+    etiqueta(ctx, W * .27, cy + 300, 'RIO NEGRO', NEGRO2, back((u - tn) * 3), 56);
+    etiqueta(ctx, W * .73, cy + 300, 'SOLIMÕES', '#a8723c', back((u - ts) * 3), 56);
+  }
+  if (i === 2) { // lado a lado por 6 km
+    rios(ctx, 140, cy - 330, W - 280, 980, t);
+    const n = (6 * ease(u / 2.2)).toFixed(1).replace('.', ',');
+    // régua
+    ctx.save(); ctx.strokeStyle = M.lima; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(90, cy - 330); ctx.lineTo(90, cy - 330 + 980 * ease(u / 2.2)); ctx.stroke(); ctx.restore();
+    rotulo(ctx, cx, cy - 50, n + ' KM', 200, M.lima);
+    rotulo(ctx, cx, cy + 90, 'LADO A LADO', 74);
+  }
+  if (i === 3) { // mistério: copo com duas águas e interrogações
+    for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28 + u * .6, r = 330 + Math.sin(u * 2 + k) * 30;
+      rotulo(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r * .8, '?', 110 + (k % 3) * 30, k % 2 ? M.lima : '#fff', cl(u * 2 - k * .12)); }
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.beginPath(); ctx.moveTo(-150, -200); ctx.lineTo(150, -200); ctx.lineTo(115, 220); ctx.lineTo(-115, 220); ctx.closePath();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = SOLI; ctx.fillRect(-160, -150, 320, 380);
+    ctx.fillStyle = NEGRO; ctx.beginPath(); ctx.moveTo(-160, -150);
+    for (let y = -150; y <= 230; y += 10) ctx.lineTo(Math.sin(y / 30 + u * 3) * 12, y);
+    ctx.lineTo(-160, 230); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 12; ctx.stroke(); ctx.restore();
+  }
+  if (i === 4) { // Rio Negro cor de chá: folhas caindo na xícara
+    const tc = palavraT('l05', 'chá');
+    const tinge = ease((u - .5) / 3);
+    const cor = `rgb(${Math.round(160 - 118 * tinge)},${Math.round(200 - 180 * tinge)},${Math.round(230 - 222 * tinge)})`;
+    xicara(ctx, cx - 30, cy + 140, 1.4, cor);
+    for (let k = 0; k < 8; k++) {
+      const fy = -100 + ((u * 260 + k * 120) % 520);
+      folha(ctx, cx - 200 + k * 55, cy - 260 + fy * .9, 1.1, u * 2 + k, k % 3 ? '#4caf50' : '#9a6a2a');
+    }
+    rotulo(ctx, cx, cy - 400, 'RIO NEGRO', 100, '#fff', cl(u * 3));
+    rotulo(ctx, cx, cy - 290, 'COR DE CHÁ ☕', 80, M.lima, cl((u - tc) * 3));
+    const tf = palavraT('l05', 'folhas');
+    rotulo(ctx, cx, cy + 470, 'FOLHAS SE DECOMPONDO', 62, '#fff', cl((u - tf) * 3));
+  }
+  if (i === 5) { // Negro: 28 °C, devagar
+    const dur = L.l06.fim - L.l06.inicio;
+    const g = Math.round(28 * ease(u / (dur * .5)));
+    termometro(ctx, W * .3, cy + 150, .78 * ease(u / (dur * .5)), '#ff6b4a', g + '°C');
+    const td = palavraT('l06', 'devagar');
+    setas(ctx, W * .72, cy + 100, u, .25, '#9a6a44', 3);
+    rotulo(ctx, W * .72, cy - 220, 'DEVAGAR', 80, '#fff', cl((u - td) * 3));
+    rotulo(ctx, W * .72, cy - 130, '≈ 2 KM/H', 62, M.lima, cl((u - td) * 3 - .3));
+    etiqueta(ctx, cx, cy - 470, 'RIO NEGRO', NEGRO2, 1, 60);
+  }
+  if (i === 6) { // Solimões: 22 °C, rápido, barro
+    const dur = L.l07.fim - L.l07.inicio;
+    const g = Math.round(22 * ease(u / (dur * .45)));
+    termometro(ctx, W * .3, cy + 150, .5 * ease(u / (dur * .45)), '#4aa8ff', g + '°C');
+    const tr = palavraT('l07', 'rápido'), tb = palavraT('l07', 'barro');
+    setas(ctx, W * .72, cy + 100, u, 1.3, '#e0a868', 4);
+    rotulo(ctx, W * .72, cy - 220, 'RÁPIDO', 80, '#fff', cl((u - tr) * 3));
+    rotulo(ctx, W * .72, cy - 130, '4 A 6 KM/H', 62, M.lima, cl((u - tr) * 3 - .3));
+    if (u > tb) for (let k = 0; k < 30; k++) {
+      ctx.fillStyle = k % 2 ? '#a8723c' : '#7a5230';
+      ctx.beginPath(); ctx.arc(cx + Math.sin(k * 7.1) * 450, cy + 380 + Math.cos(k * 3.3 + u) * 60, 10 + k % 4 * 4, 0, 7); ctx.fill();
+    }
+    rotulo(ctx, cx, cy + 480, 'CHEIO DE BARRO', 70, '#fff', cl((u - tb) * 3));
+    etiqueta(ctx, cx, cy - 470, 'SOLIMÕES', '#a8723c', 1, 60);
+  }
+  if (i === 7) { // as 3 diferenças + mistura lenta
+    rios(ctx, 140, cy + 80, W - 280, 560, t, ease(u / 5));
+    const its = [['TEMPERATURA', 'temperatura'], ['VELOCIDADE', 'velocidade'], ['DENSIDADE', 'densidade']];
+    its.forEach(([txt, p], k) => {
+      const tk = palavraT('l08', p);
+      const s = back((u - tk) * 3);
+      if (s > 0) { ctx.save(); ctx.translate(cx, cy - 330 + k * 125); ctx.scale(s, s);
+        ctx.fillStyle = k === 0 ? M.rosa : k === 1 ? '#5b3fb0' : '#a8723c';
+        ctx.beginPath(); ctx.roundRect(-300, -50, 600, 100, 50); ctx.fill();
+        rotulo(ctx, 0, 0, '≠ ' + txt, 62); ctx.restore(); }
+    });
+  }
+  if (i === 8) { // visto do espaço
+    terra(ctx, cx, cy + 560, 500, t);
+    satelite(ctx, cx - 220 + u * 60, cy - 280, 1, t);
+    const tf = palavraT('l09', 'fotos');
+    const s = back((u - tf) * 2.5);
+    if (s > 0) { ctx.save(); ctx.translate(cx + 120, cy + 20); ctx.rotate(.06); ctx.scale(s, s);
+      ctx.fillStyle = '#fff'; ctx.fillRect(-260, -200, 520, 420);
+      ctx.fillStyle = '#2f7a3e'; ctx.fillRect(-230, -170, 460, 320);
+      ctx.save(); ctx.beginPath(); ctx.rect(-230, -170, 460, 320); ctx.clip();
+      ctx.lineCap = 'round'; ctx.lineWidth = 70;
+      ctx.strokeStyle = NEGRO; ctx.beginPath(); ctx.moveTo(-260, -120); ctx.quadraticCurveTo(-60, -40, 20, 10); ctx.stroke();
+      ctx.strokeStyle = SOLI; ctx.beginPath(); ctx.moveTo(-260, 140); ctx.quadraticCurveTo(-80, 80, 20, 40); ctx.stroke();
+      ctx.lineWidth = 100; const g = ctx.createLinearGradient(20, 0, 260, 0); g.addColorStop(0, NEGRO); g.addColorStop(.25, SOLI); g.addColorStop(1, SOLI);
+      ctx.strokeStyle = SOLI; ctx.beginPath(); ctx.moveTo(40, 40); ctx.lineTo(260, 60); ctx.stroke();
+      ctx.lineWidth = 44; ctx.strokeStyle = NEGRO; ctx.beginPath(); ctx.moveTo(30, 12); ctx.lineTo(200, 25); ctx.stroke();
+      ctx.restore();
+      rotulo(ctx, 0, 185, 'FOTO DE SATÉLITE', 40, M.roxo); ctx.restore(); }
+    rotulo(ctx, cx, cy - 420, 'DÁ PRA VER DO ESPAÇO', 84, M.lima, cl(u * 3));
+  }
+  if (i === 9) { // viram o Amazonas
+    const y0 = cy - 360, y1 = cy + 560;
+    const jun = ease(u / 2.5);
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.lineWidth = 170; ctx.strokeStyle = NEGRO; ctx.beginPath(); ctx.moveTo(cx - 380, y0); ctx.quadraticCurveTo(cx - 300, cy, cx - 20, cy + 60); ctx.stroke();
+    ctx.strokeStyle = SOLI; ctx.beginPath(); ctx.moveTo(cx + 380, y0); ctx.quadraticCurveTo(cx + 300, cy, cx + 20, cy + 60); ctx.stroke();
+    ctx.lineWidth = 280; ctx.strokeStyle = '#b07d4a'; ctx.beginPath(); ctx.moveTo(cx, cy + 60); ctx.lineTo(cx, cy + 60 + (y1 - cy) * jun); ctx.stroke();
+    ctx.restore();
+    etiqueta(ctx, cx - 330, y0 + 20, 'NEGRO', NEGRO2, 1, 46);
+    etiqueta(ctx, cx + 330, y0 + 20, 'SOLIMÕES', '#a8723c', 1, 46);
+    const ta = palavraT('l10', 'amazonas');
+    etiqueta(ctx, cx, cy + 330, 'RIO AMAZONAS', M.rosa, back((u - ta) * 3), 76);
+  }
+  if (i === 10) { // encerramento
+    M.olho(ctx, cx, cy - 160, 230 * back(u * 2), Math.sin(u * 4) > .96 ? 1 : 0, Math.sin(u * 1.5) * .6);
+    ctx.save(); ctx.globalAlpha = cl(u * 2 - .4); M.nome(ctx, cx, cy + 180, 150); ctx.restore();
+    const pul = 1 + Math.sin(u * 7) * .04;
+    ctx.save(); ctx.translate(cx, cy + 470); ctx.scale(pul, pul); ctx.globalAlpha = cl(u * 2 - 1);
+    ctx.fillStyle = M.rosa; ctx.beginPath(); ctx.roundRect(-210, -60, 420, 120, 60); ctx.fill();
+    rotulo(ctx, 0, 0, 'SEGUE AÍ', 70); ctx.restore();
+  }
+  pilula(ctx, W, 'FATO ESTRANHO · TESTE');
+}
+window.OPCOES_LEGENDA = { y: 1920 * 0.8, corDestaque: '#d4ff3a' };
+
+function capa(ctx, W, H) {
+  M.fundo(ctx, W, H, 0);
+  rios(ctx, 60, H * .38, W - 120, H * .45, 0.5);
+  barco(ctx, W * .62, H * .52, 1.6, 0);
+  ctx.save(); ctx.translate(W / 2, H * .17); ctx.rotate(-.03);
+  rotulo(ctx, 0, 0, 'DOIS RIOS QUE', 120, '#fff'); rotulo(ctx, 0, 150, 'NÃO SE MISTURAM', 130, M.lima); ctx.restore();
+  M.olho(ctx, W * .5, H * .9, 90);
+  pilula(ctx, W, 'MANAUS · AM');
+}
+</script></body></html>

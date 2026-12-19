@@ -1,0 +1,36 @@
+{
+ "serie": "teste", "slug": "teste-manaus", "formato": "shorts", "fps": 30,
+ "vozes": {"narrador": "dX7gRq1dIvLTgUaWpEFn"},
+ "tts": {"takes": 2, "offline": "kokoro pm_santa (créditos da ElevenLabs esgotados até 03/01/2027)"},
+ "destaques": ["misturam", "Manaus", "seis", "quente", "frio", "espaço", "Amazonas"],
+ "falas": [
+  {"id": "l01", "voz": "narrador", "texto": "[intrigado] Nessa cidade, dois rios se encontram... e não se misturam.", "pausa_depois": 0.45},
+  {"id": "l02", "voz": "narrador", "texto": "A cidade é Manaus, no Amazonas. E os rios são o Negro e o Solimões.", "pausa_depois": 0.3},
+  {"id": "l03", "voz": "narrador", "texto": "[surpreso] Eles correm lado a lado por uns seis quilômetros, cada um com a sua cor!", "pausa_depois": 0.45},
+  {"id": "l04", "voz": "narrador", "texto": "[intrigado] Mas por que a água não se mistura logo?", "pausa_depois": 0.3},
+  {"id": "l05", "voz": "narrador", "texto": "O Rio Negro é escuro, cor de chá, por causa de folhas que se decompõem na floresta.", "pausa_depois": 0.25},
+  {"id": "l06", "voz": "narrador", "texto": "Ele é mais quente, perto de vinte e oito graus, e corre devagar.", "pausa_depois": 0.3},
+  {"id": "l07", "voz": "narrador", "texto": "Já o Solimões é mais frio, uns vinte e dois graus, mais rápido, e cheio de barro.", "pausa_depois": 0.3},
+  {"id": "l08", "voz": "narrador", "texto": "Com temperatura, velocidade e densidade tão diferentes, a mistura demora muitos quilômetros.", "pausa_depois": 0.45},
+  {"id": "l09", "voz": "narrador", "texto": "[animado] E a faixa é tão nítida, que aparece até em fotos de satélite, tiradas do espaço.", "pausa_depois": 0.3},
+  {"id": "l10", "voz": "narrador", "texto": "Quando finalmente se juntam, os dois viram um rio só: o Amazonas.", "pausa_depois": 0.45},
+  {"id": "l11", "voz": "narrador", "texto": "[animado] Segue o Fato Estranho pra descobrir mais uma amanhã!"}
+ ],
+ "musica": {"arquivo": "musica.mp3", "vol": -20},
+ "fontes": [
+  "NASA Earth Observatory — Meeting of the Waters: https://earthobservatory.nasa.gov/images/79111/meeting-of-the-waters (Solimões mais frio, denso e rápido; imagem de satélite; formam o Amazonas)",
+  "ESA — Meeting of waters (2019): https://www.esa.int/ESA_Multimedia/Images/2019/09/Meeting_of_waters (temperatura, velocidade e densidade; Negro escuro por húmus, Solimões com sedimentos; visto do espaço)",
+  "Fiocruz / Museu da Vida — Encontro dos Rios: https://museudavida.fiocruz.br/images/Publicacoes_Educacao/PDFs/ExpoRios/ApresentacaoEncontroRios.pdf (lado a lado por mais de 6 km)",
+  "Portal Amazônia — Encontro das Águas: https://portalamazonia.com/amazonia-de-a-a-z/encontro-das-aguas-manaus/ (≈28 °C e ≈2 km/h no Negro; ≈22 °C e 4–6 km/h no Solimões)",
+  "Wikipedia — Meeting of Waters: https://en.wikipedia.org/wiki/Meeting_of_Waters (6 km lado a lado; mesmas temperaturas e velocidades; apoio, não fonte principal)"
+ ],
+ "youtube": {
+  "titulo": "Nessa cidade, dois rios se encontram e NÃO se misturam 🌊 #fatoestranho",
+  "descricao": "Você já sabia disso? Comenta SIM ou NÃO 👇\n\nEm Manaus, o Rio Negro (escuro, quente e lento) e o Solimões (barrento, frio e rápido) correm lado a lado por uns 6 km antes de se misturar e formar o Amazonas.\n\nFontes:\n• NASA Earth Observatory: earthobservatory.nasa.gov/images/79111/meeting-of-the-waters\n• ESA: esa.int/ESA_Multimedia/Images/2019/09/Meeting_of_waters\n• Fiocruz/Museu da Vida: museudavida.fiocruz.br (Encontro dos Rios)\n• Portal Amazônia: portalamazonia.com/amazonia-de-a-a-z/encontro-das-aguas-manaus/\n\nManda pra alguém que não ia acreditar nisso 👀\n📅 Um fato estranho por dia, às 18h.\nVídeo narrado e animado com auxílio de IA.\n#curiosidades #fatoestranho",
+  "tags": ["curiosidades", "fato estranho", "você sabia", "fatos curiosos", "curiosidades shorts", "lugares incríveis", "geografia", "encontro das águas", "manaus", "rio amazonas", "rio negro"],
+  "categoria": "27",
+  "privacidade": "private",
+  "feito_para_criancas": false,
+  "conteudo_sintetico": true
+ }
+}
